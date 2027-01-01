@@ -9,13 +9,13 @@
 | Jan 28, 11:59 PM Central | Submission deadline | |
 
 ## Waiting on me
-1. **Create `main`.** The repo was empty, so there is no `main` to open a pull request into, and runs may not push to it.
-   On GitHub: branch menu, type `main`, "Create branch: main from claude/daily". Then make `main` the default branch in Settings.
-   The next run opens the pull request once `claude/daily` has commits that `main` lacks.
+1. **Make `main` the default branch** in GitHub Settings (it is `claude/daily` today). `main` itself was created Jan 1 at the user's request.
 2. **Run the frame rate test (decides the Jan 4 milestone).** Open the game, press T, keep the tab visible for 30 seconds,
    and send the result panel. A FAIL means recommending Godot and stopping for a decision.
 3. **Art direction.** The current silhouettes are placeholders (confirmed Jan 1). Say what should change: the character shapes only,
    or the flat black, bone and green look itself. A reference image or game helps. Don't do final art before this is answered.
+4. **Desktop or Godot.** The game should end up as its own PC program. Recommended: keep this code and wrap it with Electron
+   as a Windows `.exe`. Alternative: rewrite in Godot. Don't start either before this is answered. Also check whether the jam requires a browser build.
 
 ## Next step
 Unblocked: make the lich stand out inside a crowd of its own undead (it is green on green today).
