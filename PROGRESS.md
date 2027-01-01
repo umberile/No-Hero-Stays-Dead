@@ -14,6 +14,8 @@
    The next run opens the pull request once `claude/daily` has commits that `main` lacks.
 2. **Run the frame rate test (decides the Jan 4 milestone).** Open the game, press T, keep the tab visible for 30 seconds,
    and send the result panel. A FAIL means recommending Godot and stopping for a decision.
+3. **Art direction.** The current silhouettes are placeholders (confirmed Jan 1). Say what should change: the character shapes only,
+   or the flat black, bone and green look itself. A reference image or game helps. Don't do final art before this is answered.
 
 ## Next step
 Unblocked: make the lich stand out inside a crowd of its own undead (it is green on green today).
@@ -33,7 +35,7 @@ Then the run structure for Jan 10: three timed acts, a boss per act that can be 
 
 ## AI tools and assets used
 - Code, design and docs: Claude (Claude Code).
-- Art: silhouettes drawn in code by Claude. No image generators, no third-party art, no audio yet.
+- Art (placeholder): silhouettes drawn in code by Claude. No image generators, no third-party art, no audio yet.
 - Libraries: PixiJS (MIT). Build tools: Vite, Vitest, TypeScript, vite-plugin-singlefile.
 
 ## Log
