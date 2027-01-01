@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Grid } from '../src/sim/grid';
 import { ARCHER, CLERIC, HEROES, KNIGHT, MAGE } from '../src/sim/heroes';
 import { StressDirector } from '../src/sim/director';
-import { CORPSE, DEAD, FREE, LIVING, RAISE_RADIUS, RISING, World } from '../src/sim/world';
+import { CORPSE, DEAD, FREE, LICH_SPACE, LIVING, RAISE_RADIUS, RISING, World } from '../src/sim/world';
 
 const run = (w: World, ticks: number) => { for (let i = 0; i < ticks; i++) w.step(); };
 
@@ -78,6 +78,22 @@ describe('abilities survive death', () => {
     w.hp[ally] = 20;
     run(w, 120);
     expect(w.hp[ally]).toBeGreaterThan(20);
+  });
+});
+
+describe('lich space', () => {
+  it('clears undead off the lich, even one standing exactly on it', () => {
+    const w = new World({ invincible: true });
+    for (let i = 0; i < 60; i++) w.spawn(KNIGHT, DEAD, w.lichX + (i % 8), w.lichY + ((i / 8) | 0));
+    run(w, 180);
+    for (let i = 0; i < w.n; i++) expect(Math.hypot(w.x[i] - w.lichX, w.y[i] - w.lichY)).toBeGreaterThan(LICH_SPACE * 0.6);
+  });
+
+  it('still lets living melee heroes reach the lich', () => {
+    const w = new World();
+    for (let i = 0; i < 20; i++) w.spawn(KNIGHT, LIVING, w.lichX + 60, w.lichY + i);
+    run(w, 240);
+    expect(w.lichHp).toBeLessThan(w.lichMaxHp);
   });
 });
 

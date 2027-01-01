@@ -1,7 +1,7 @@
 import { Application, type WebGLRenderer } from 'pixi.js';
 import { PerfRun } from './perf';
 import { View } from './render/view';
-import { SiegeDirector, StressDirector } from './sim/director';
+import { ACTS, SiegeDirector, SIEGE_TICKS, StressDirector } from './sim/director';
 import { KNIGHT } from './sim/heroes';
 import { DEAD, LIVING, RISING, TICK, World } from './sim/world';
 
@@ -20,6 +20,7 @@ const info = gl.getExtension('WEBGL_debug_renderer_info');
 const gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
 
 let director: SiegeDirector | StressDirector;
+let siege: SiegeDirector | null = null;
 let world: World;
 if (stress) {
   const d = new StressDirector(units);
@@ -27,7 +28,7 @@ if (stress) {
   d.populate(world);
   director = d;
 } else {
-  director = new SiegeDirector();
+  director = siege = new SiegeDirector();
   world = new World({ seed: Date.now() });
   for (let i = 0; i < 6; i++) world.spawn(KNIGHT, DEAD, world.lichX + Math.cos(i) * 60, world.lichY + Math.sin(i) * 60);
 }
@@ -37,7 +38,7 @@ const perf = stress ? new PerfRun(units, gpu) : null;
 const keys = new Set<string>();
 addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
-  if (e.code === 'KeyR' && world.lichHp <= 0) location.reload();
+  if (e.code === 'KeyR' && (world.lichHp <= 0 || siege?.won)) location.reload();
   if (e.code === 'KeyT' && !e.repeat) location.hash = stress ? '' : 'stress';
   keys.add(e.code);
 });
@@ -46,6 +47,9 @@ addEventListener('blur', () => keys.clear());
 const held = (...codes: string[]) => (codes.some(c => keys.has(c)) ? 1 : 0);
 
 const hud = document.getElementById('hud')!, report = document.getElementById('report')!;
+const clock = document.getElementById('clock')!, banner = document.getElementById('banner')!;
+const NUMERALS = ['I', 'II', 'III'];
+const mmss = (ticks: number) => { const s = Math.ceil(ticks / 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 let last = performance.now(), debt = 0, hudAt = 0, fpsFrames = 0, fps = 0;
 let minActive = Infinity;
 
@@ -65,7 +69,7 @@ function frame(now: number): void {
     }
     director.step(world);
     minActive = Math.min(minActive, world.active);
-    world.step();
+    if (!siege?.won) world.step();
   }
   view.draw(debt / TICK, Math.min(ms / 1000, 0.1));
   app.render();
@@ -79,9 +83,17 @@ function frame(now: number): void {
   const c = world.count;
   hud.textContent = (perf ? `FRAME RATE TEST ${perf.progress}   T: back to game\n` : `WASD move   hold SPACE raise   T: frame rate test\nLich ${Math.max(0, Math.ceil(world.lichHp))}/${world.lichMaxHp}\n`)
     + `Living ${c[LIVING]}   Undead ${c[DEAD] + c[RISING]}   Raised ${world.raised}\n${fps.toFixed(0)} fps   cpu ${cpu.toFixed(1)} ms`;
-  report.textContent = perf ? perf.report : world.lichHp <= 0 ? 'The siege has broken you.\n\nR to rise again' : '';
+  if (perf) report.textContent = perf.report;
+  if (!siege) return;
+  const title = `ACT ${NUMERALS[siege.act]}: ${ACTS[siege.act].name.toUpperCase()}`;
+  const over = siege.won || world.lichHp <= 0;
+  clock.textContent = over ? '' : `${title}   ${mmss(siege.ticksLeft)}`;
+  banner.textContent = !over && siege.actTick < 240 ? title : '';
+  const tally = `Heroes slain     ${world.kills}\nHeroes raised    ${world.raised}\nStill serving    ${c[DEAD] + c[RISING]}`;
+  report.textContent = siege.won ? `THE SIEGE IS BROKEN\nNo hero stays dead.\n\n${tally}\n\nR to play again`
+    : world.lichHp <= 0 ? `THE SIEGE HAS BROKEN YOU\n${title}\nYou held for ${mmss(siege.tick)} of ${mmss(SIEGE_TICKS)}\n\n${tally}\n\nR to rise again` : '';
 }
 requestAnimationFrame(frame);
 
 // Read by scripts/smoke.mjs.
-Object.assign(window, { __game: { world, perf } });
+Object.assign(window, { __game: { world, perf, siege } });

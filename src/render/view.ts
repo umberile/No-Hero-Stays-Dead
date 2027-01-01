@@ -1,13 +1,13 @@
 import { Application, Container, Graphics, Particle, ParticleContainer, type Texture } from 'pixi.js';
 import {
   CORPSE, DEAD, EV_BLAST, EV_BOLT, EV_DEATH, EV_HEAL, EV_RISE, EV_SHOT, EV_WAVE, FREE, LIVING,
-  RAISE_RADIUS, RISE_TIME, RISING, WORLD_H, WORLD_W, type World,
+  LICH_SPACE, RAISE_COOLDOWN, RAISE_RADIUS, RISE_TIME, RISING, WORLD_H, WORLD_W, type World,
 } from '../sim/world';
 import { buildAtlas, type Shape } from './atlas';
 
 const BLACK = 0x0b0c0b, BONE = 0xe6dfc8, GREEN = 0x5dff7a;
 const DIM_BONE = 0x7d7969;
-const UNIT = 0.5;
+const UNIT = 0.5, LICH = 1.25;
 const FX_MAX = 3000;
 const TYPES: Shape[] = ['knight', 'archer', 'mage', 'cleric', 'rogue'];
 
@@ -21,6 +21,7 @@ export class View {
   private readonly fx: Fx[] = [];
   private fxLive = 0;
   private readonly wave = new Graphics();
+  private readonly gauge = new Graphics();
   private readonly tex: Record<Shape, Texture>;
   private readonly order: Int32Array;
   private readonly rowStart = new Int32Array(WORLD_H / 4 + 2);
@@ -33,7 +34,7 @@ export class View {
     this.units = new ParticleContainer({ texture: tex.knight, dynamicProperties: all });
     this.fxLayer = new ParticleContainer({ texture: tex.spark, dynamicProperties: all });
     // Fixed-size pools: particles are parked invisible rather than added and removed.
-    for (let i = 0; i < w.capacity + 1; i++) {
+    for (let i = 0; i < w.capacity + 2; i++) {
       const p = new Particle({ texture: tex.knight, anchorX: 0.5, anchorY: 0.92, alpha: 0 });
       this.pool.push(p);
       this.units.addParticle(p);
@@ -51,7 +52,7 @@ export class View {
       ground.rect(x, y, 10 + (i % 3) * 8, 3);
     }
     ground.fill(0x222722);
-    this.world.addChild(ground, this.wave, this.units, this.fxLayer);
+    this.world.addChild(ground, this.wave, this.units, this.gauge, this.fxLayer);
     app.stage.addChild(this.world);
     app.renderer.background.color = BLACK;
   }
@@ -144,10 +145,14 @@ export class View {
     const time = (w.tick + a) / 60;
     let k = 0, lichDrawn = false;
     const drawLich = () => {
-      const p = pool[k++];
-      p.texture = tex.lich; p.x = lx; p.y = ly + Math.sin(time * 3) * 2;
-      p.scaleX = w.moveX < 0 ? -1 : 1; p.scaleY = 1;
-      p.tint = GREEN; p.alpha = w.lichHp > 0 ? 1 : 0.25;
+      const y = ly + Math.sin(time * 3) * 2, face = w.moveX < 0 ? -1 : 1, alpha = w.lichHp > 0 ? 1 : 0.25;
+      // A larger black copy behind it cuts the lich out of the green crowd.
+      for (let back = 1; back >= 0; back--) {
+        const p = pool[k++], scale = LICH * (back ? 1.22 : 1);
+        p.texture = tex.lich; p.x = lx; p.y = y + back * 7;
+        p.scaleX = face * scale; p.scaleY = scale;
+        p.tint = back ? BLACK : GREEN; p.alpha = alpha;
+      }
       lichDrawn = true;
     };
     for (let o = 0; o < n; o++) {
@@ -180,6 +185,17 @@ export class View {
     for (; k < pool.length && pool[k].alpha !== 0; k++) pool[k].alpha = 0;
 
     this.wave.clear();
+    this.gauge.clear();
+    if (w.lichHp > 0) {
+      this.wave.circle(lx, ly, LICH_SPACE).fill({ color: BLACK, alpha: 0.85 });
+      // Raise recharge: an arc under the lich's feet, drawn over the crowd. Full and thick when ready.
+      const ready = 1 - w.raiseCd / RAISE_COOLDOWN, from = Math.PI * 0.85, sweep = Math.PI * 0.7;
+      const arc = (t: number, width: number, color: number) => this.gauge
+        .moveTo(lx + Math.cos(from) * LICH_SPACE, ly + Math.sin(from) * LICH_SPACE)
+        .arc(lx, ly, LICH_SPACE, from, from - sweep * t, true).stroke({ width, color, cap: 'round' });
+      arc(1, 12, BLACK);
+      if (ready > 0.02) arc(ready, ready >= 1 ? 6 : 3, GREEN);
+    }
     if (w.waveR >= 0) {
       const fade = 1 - w.waveR / RAISE_RADIUS;
       this.wave.circle(w.waveX, w.waveY, w.waveR).fill({ color: GREEN, alpha: 0.05 + 0.12 * fade }).stroke({ width: 3 + 7 * fade, color: GREEN });

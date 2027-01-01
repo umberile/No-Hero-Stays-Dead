@@ -11,10 +11,13 @@ export const RAISE_RADIUS = 190;
 export const RAISE_SPEED = 420; // px/s of the expanding wave
 export const RAISE_COOLDOWN = 2.5;
 export const RISE_TIME = 0.55;
+const HERO_WEIGHTS = HEROES.map(h => h.weight);
 const CORPSE_TIME = 14;
 const SIGHT = 260;
 const THINK_EVERY = 10; // ticks between target searches per unit
 const BODY = 15; // personal space, px
+export const LICH_SPACE = 40; // the undead keep this far from the lich, so it is never buried
+const LICH_PUSH = 260; // px/s at the centre; must beat the lich's own speed
 const BOLT_RANGE = 240, BOLT_DAMAGE = 45, BOLT_COOLDOWN = 0.4;
 
 // Visual events, drained by the renderer once per frame.
@@ -105,9 +108,10 @@ export class World {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
-  randomHero(): number {
+  /** A hero type drawn by spawn share. Shares add up to 100. */
+  randomHero(weights: readonly number[] = HERO_WEIGHTS): number {
     let r = this.random() * 100;
-    for (let t = 0; t < HERO_COUNT; t++) if ((r -= HEROES[t].weight) < 0) return t;
+    for (let t = 0; t < HERO_COUNT; t++) if ((r -= weights[t]) < 0) return t;
     return 0;
   }
 
@@ -283,6 +287,17 @@ export class World {
     else if (dx < -2) this.face[i] = -1;
 
     const push = this.separation(i, x, y);
+    // Undead only: the living have to get close enough to hit.
+    if (side === DEAD) {
+      const ox = x - this.lichX, oy = y - this.lichY;
+      const d2 = ox * ox + oy * oy;
+      if (d2 < LICH_SPACE * LICH_SPACE) {
+        const d = Math.sqrt(d2);
+        const f = LICH_PUSH * (1 - d / LICH_SPACE);
+        push.x += d > 0.1 ? (ox / d) * f : this.face[i] * f;
+        push.y += d > 0.1 ? (oy / d) * f : 0;
+      }
+    }
     this.x[i] = clamp(x + (vx + push.x) * TICK, 8, WORLD_W - 8);
     this.y[i] = clamp(y + (vy + push.y) * TICK, 8, WORLD_H - 8);
   }

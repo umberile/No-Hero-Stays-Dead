@@ -9,6 +9,7 @@
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
     "bench": "vite-node scripts/bench.ts",
+    "siege": "vite-node scripts/siege.ts",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
