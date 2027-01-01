@@ -11,6 +11,7 @@ export const RAISE_RADIUS = 190;
 export const RAISE_SPEED = 420; // px/s of the expanding wave
 export const RAISE_COOLDOWN = 2.5;
 export const RISE_TIME = 0.55;
+const HERO_WEIGHTS = HEROES.map(h => h.weight);
 const CORPSE_TIME = 14;
 const SIGHT = 260;
 const THINK_EVERY = 10; // ticks between target searches per unit
@@ -107,9 +108,10 @@ export class World {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
-  randomHero(): number {
+  /** A hero type drawn by spawn share. Shares add up to 100. */
+  randomHero(weights: readonly number[] = HERO_WEIGHTS): number {
     let r = this.random() * 100;
-    for (let t = 0; t < HERO_COUNT; t++) if ((r -= HEROES[t].weight) < 0) return t;
+    for (let t = 0; t < HERO_COUNT; t++) if ((r -= weights[t]) < 0) return t;
     return 0;
   }
 
