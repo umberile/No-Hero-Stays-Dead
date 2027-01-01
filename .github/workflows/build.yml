@@ -1,0 +1,20 @@
+name: build
+on:
+  push:
+    branches: [claude/daily, main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      # Downloads as a ZIP holding one index.html: double-click it to play, or upload the ZIP to itch.io.
+      - uses: actions/upload-artifact@v4
+        with: { name: no-hero-stays-dead, path: dist/index.html, retention-days: 30 }

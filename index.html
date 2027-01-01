@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>No Hero Stays Dead</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0c0b;color:#e6dfc8;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace}
+canvas{display:block}
+#hud,#report{position:fixed;white-space:pre;pointer-events:none;background:#0b0c0bcc;padding:8px 10px}
+#hud{left:10px;top:10px}
+#report{left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #5dff7a;padding:20px 26px;font-size:16px;background:#0b0c0bee}
+#report:empty{display:none}
+</style>
+</head>
+<body>
+<div id="hud"></div><div id="report"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
