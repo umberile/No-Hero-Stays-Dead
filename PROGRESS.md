@@ -18,11 +18,12 @@
    as a Windows `.exe`. Alternative: rewrite in Godot. Don't start either before this is answered. Also check whether the jam requires a browser build.
 
 ## Next step
-Unblocked: make the lich stand out inside a crowd of its own undead (it is green on green today).
-Then the run structure for Jan 10: three timed acts, a boss per act that can be raised as a lieutenant, and a win screen.
+Unblocked, and the priority for Jan 10: the run structure. Suggested slices, one per run:
+1. A timed three-act director (about 32 minutes) with an act and clock readout, and a win screen when the last act is survived.
+2. One boss per act, which can be raised as a lieutenant.
+3. Upgrades between acts.
 
 ## Known problems
-- The lich is hard to find in a dense undead crowd.
 - Archer and lich shots hit instantly; there are no travelling projectiles.
 - Siege pacing is a placeholder ramp with no acts, bosses, upgrades or ending. Balance is untuned. No sound.
 - The stress test tops up the undead directly, because raising alone cannot keep pace with endless reinforcements.
@@ -30,6 +31,8 @@ Then the run structure for Jan 10: three timed acts, a boss per act that can be 
 ## Design calls made so far (say so if you disagree)
 - A raised hero that falls again crumbles for good. Corpses last 14 seconds.
 - Raising is a wave from the lich: 190 px reach, 2.5 s cooldown, hold Space.
+- Undead keep 40 px clear of the lich, so it is never buried. Living heroes can still close in and hit it.
+- An arc under the lich shows the raise recharging: full and thick means ready.
 - The lich also fires a weak automatic bolt so there is always a first corpse.
 - Heroes: Knight (armour), Archer (range), Mage (area blast), Cleric (heals), Rogue (fast blades).
 
@@ -44,3 +47,6 @@ Then the run structure for Jan 10: three timed acts, a boss per act that can be 
 - Ran: 8 simulation tests pass. In headless Chromium the lich moves, a hero is raised, and the stress test holds 2,000+ units with no errors.
 - Measured in the cloud container: simulation tick at 2,000 units p95 1.0 ms; all per-frame CPU work p95 3.7 ms (a 60 fps frame is 16.7 ms).
 - Not measured: frame rate on a real GPU. The software renderer there gave 26 fps, which says nothing either way.
+- Made the lich readable in its own horde: larger, cut out with a heavy black outline, undead pushed off it, and a raise recharge arc drawn over the crowd.
+  Ran: 10 simulation tests pass (2 new), both headless smoke runs finish without errors, and screenshots at 2,000 units show the lich and arc clearly.
+  Simulation tick at 2,000 units p95 1.2 ms. Frame rate on real hardware still not measured.
